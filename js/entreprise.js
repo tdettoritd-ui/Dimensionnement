@@ -19,6 +19,7 @@
     email: '',
     siret: '',
     technicien: '',
+    cleClaude: '',
     logo: ''
   };
 
@@ -29,7 +30,8 @@
     ['telephone', 'Téléphone', 'tel'],
     ['email', 'Email', 'email'],
     ['siret', 'SIRET', 'text'],
-    ['technicien', 'Technicien / signataire', 'text']
+    ['technicien', 'Technicien / signataire', 'text'],
+    ['cleClaude', 'Clé API Claude (lecture des plans)', 'password']
   ];
 
   function lire() {
@@ -117,7 +119,9 @@
           '<div class="ctrl"><span class="inp"><input id="ent-' + c[0] + '" data-ent="' + c[0] + '" type="' + c[2] + '" autocomplete="off" value="' + esc(donnees[c[0]]) + '"></span></div></div>';
       }).join('') +
       '</div>' +
-      '<p class="hint">Ces informations restent sur cet appareil ; elles apparaissent sur les PDF et les emails.</p>';
+      '<p class="hint">Ces informations restent sur cet appareil ; elles apparaissent sur les PDF et les emails (sauf la clé API).</p>' +
+      '<p class="hint">Clé API Claude : sert à préremplir les pièces à partir des plans (onglet Type et client &gt; Plans). ' +
+      'À créer sur console.anthropic.com (paiement à l\'usage) ; elle reste sur cet appareil et n\'est pas synchronisée.</p>';
 
     var apercu = document.getElementById('logo-apercu');
     var absent = document.getElementById('logo-absent');

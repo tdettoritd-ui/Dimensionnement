@@ -101,6 +101,14 @@
     </div>
   </dialog>
 
+  <dialog id="dlg-lecture" class="dialog">
+    <div class="dialog-head">
+      <h2>Pièces lues sur les plans</h2>
+      <button type="button" class="btn ghost icon-btn" data-close aria-label="Fermer">✕</button>
+    </div>
+    <div id="lecture-corps" class="dialog-body"></div>
+  </dialog>
+
   <dialog id="dlg-envoi" class="dialog">
     <div class="dialog-head">
       <h2>Envoyer par email</h2>
@@ -118,6 +126,8 @@
   <script src="js/format.js"></script>
   <script src="js/entreprise.js"></script>
   <script src="js/plans.js"></script>
+  <script src="vendor/anthropic-sdk.js"></script>
+  <script src="js/lecture-plans.js"></script>
   <script src="js/rapport.js"></script>
   <script src="js/envoi.js"></script>
   <script src="js/config.js"></script>
