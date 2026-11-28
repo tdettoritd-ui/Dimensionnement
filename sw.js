@@ -1,6 +1,6 @@
 // Service worker : met l'application en cache pour un usage hors ligne sur le terrain.
 // Incrémenter VERSION à chaque modification des fichiers listés.
-var VERSION = 'releve-pac-v49';
+var VERSION = 'releve-pac-v50';
 var FICHIERS = [
   './',
   './index.html',
@@ -10,15 +10,13 @@ var FICHIERS = [
   './js/format.js',
   './js/entreprise.js',
   './js/plans.js',
-  './js/lecture-plans.js',
   './js/rapport.js',
   './js/envoi.js',
   './js/config.js',
   './js/sync.js',
   './js/app.js',
   './vendor/jspdf.umd.min.js',
-  './vendor/jspdf.plugin.autotable.min.js',
-  './vendor/anthropic-sdk.js'
+  './vendor/jspdf.plugin.autotable.min.js'
 ];
 
 // Images : mises en cache une par une, sans bloquer l'installation si l'une manque.

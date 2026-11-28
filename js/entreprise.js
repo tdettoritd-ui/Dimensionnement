@@ -19,7 +19,6 @@
     email: '',
     siret: '',
     technicien: '',
-    cleClaude: '',
     logo: ''
   };
 
@@ -30,13 +29,17 @@
     ['telephone', 'Téléphone', 'tel'],
     ['email', 'Email', 'email'],
     ['siret', 'SIRET', 'text'],
-    ['technicien', 'Technicien / signataire', 'text'],
-    ['cleClaude', 'Clé API Claude (lecture des plans)', 'password']
+    ['technicien', 'Technicien / signataire', 'text']
   ];
 
   function lire() {
     var d = {};
     try { d = JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { d = {}; }
+    // Lecture des plans par IA retirée : clé API éventuellement saisie, effacée de l'appareil.
+    if (d.cleClaude !== undefined) {
+      delete d.cleClaude;
+      try { localStorage.setItem(CLE, JSON.stringify(d)); } catch (e) { /* stockage indisponible */ }
+    }
     return Object.assign({}, DEFAUT, d);
   }
 
@@ -119,9 +122,7 @@
           '<div class="ctrl"><span class="inp"><input id="ent-' + c[0] + '" data-ent="' + c[0] + '" type="' + c[2] + '" autocomplete="off" value="' + esc(donnees[c[0]]) + '"></span></div></div>';
       }).join('') +
       '</div>' +
-      '<p class="hint">Ces informations restent sur cet appareil ; elles apparaissent sur les PDF et les emails (sauf la clé API).</p>' +
-      '<p class="hint">Clé API Claude : sert à préremplir les pièces à partir des plans (onglet Type et client &gt; Plans). ' +
-      'À créer sur console.anthropic.com (paiement à l\'usage) ; elle reste sur cet appareil et n\'est pas synchronisée.</p>';
+      '<p class="hint">Ces informations restent sur cet appareil ; elles apparaissent sur les PDF et les emails.</p>';
 
     var apercu = document.getElementById('logo-apercu');
     var absent = document.getElementById('logo-absent');

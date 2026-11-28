@@ -1001,93 +1001,10 @@
       '<label class="btn primary"><input type="file" accept="image/*" capture="environment" data-plan-ajout hidden>Prendre une photo</label>' +
       '<label class="btn"><input type="file" accept="image/*,application/pdf" multiple data-plan-ajout hidden>Ajouter des fichiers</label>' +
       '</div>' +
-      (plans.length
-        ? '<div class="plans-ajout"><button type="button" class="btn" data-action="lire-plans">Préremplir les pièces à partir des plans (IA)</button></div>' +
-          '<p class="hint">Claude lit les plans (pièces, cotes, fenêtres, orientation si le Nord est indiqué) et propose les pièces, à vérifier avant de les ajouter. ' +
-          (window.LecturePlans && window.LecturePlans.disponible() ? 'Connexion internet nécessaire.' : 'Saisir d\'abord la clé API Claude dans « Mon entreprise » (icône en haut).') + '</p>'
-        : '') +
       '<p class="hint">Plans, croquis ou photos (images ou PDF), enregistrés avec le chantier' +
       (window.Sync.etat().connecte ? ' et copiés sur tes autres appareils à la sauvegarde. ' : ' sur cet appareil. ') +
       'Les images sont ajoutées en fin de PDF (client et détaillé) ; les plans PDF sont joints à l\'envoi par email.</p>');
   }
-
-  /* ---------- Lecture des plans par Claude : proposition de pièces ---------- */
-
-  var dlgLecture = document.getElementById('dlg-lecture');
-  var lecture = null; // { pieces, nordTrouve, remarques } de la dernière lecture
-
-  function corpsLecture(html) {
-    document.getElementById('lecture-corps').innerHTML = html;
-  }
-
-  function lirePlans() {
-    lecture = null;
-    dlgLecture.showModal();
-    if (!window.LecturePlans || !window.LecturePlans.disponible()) {
-      corpsLecture('<p>Pour lire les plans, saisir la <strong>clé API Claude</strong> dans « Mon entreprise » (icône bâtiment en haut de l\'écran).</p>' +
-        '<p class="hint">La clé se crée sur console.anthropic.com ; chaque lecture est facturée à l\'usage sur ce compte.</p>');
-      return;
-    }
-    corpsLecture('<p class="hint" role="status">Lecture de ' + state.plans.length + ' plan' + (state.plans.length > 1 ? 's' : '') +
-      ' en cours… (souvent 30 s à 2 min)</p>');
-    window.LecturePlans.lire(state.plans).then(function (r) {
-      lecture = r;
-      afficherLecture();
-    }).catch(function (err) {
-      corpsLecture('<p class="hint warn">Lecture impossible : ' + esc(err.message) + '.</p>');
-    });
-  }
-
-  function dimensionsLues(p) {
-    if (p.longueur && p.largeur) return nf(p.longueur, 2) + ' × ' + nf(p.largeur, 2) + ' m';
-    if (p.surface) return nf(p.surface, 1) + ' m²';
-    return '?';
-  }
-
-  function afficherLecture() {
-    var r = lecture;
-    var piecesVides = state.pieces.length === 1 && !C.surfacePiece(state.pieces[0]) && !state.pieces[0].vitrages.length;
-    var inconnues = r.pieces.some(function (p) { return (p.baies || []).some(function (b) { return b.orientation === 'inconnue'; }); });
-    corpsLecture(
-      (r.nordTrouve ? '' : '<p class="hint warn">⚠ Pas de Nord sur le plan : orientations des fenêtres à saisir (Sud par défaut).</p>') +
-      (r.nordTrouve && inconnues ? '<p class="hint warn">⚠ Certaines orientations n\'ont pas pu être lues (Sud par défaut).</p>' : '') +
-      (r.remarques ? '<p class="hint">' + esc(r.remarques) + '</p>' : '') +
-      '<div class="recap-scroll"><table class="recap lecture"><thead><tr><th scope="col">Pièce</th><th scope="col">Dimensions</th><th scope="col">Murs ext.</th><th scope="col">Baies</th></tr></thead><tbody>' +
-      r.pieces.map(function (p, k) {
-        var baies = p.baies || [];
-        return '<tr><th scope="row"><label class="lecture-choix"><input type="checkbox" data-lecture="' + k + '"' + (p.chauffee ? ' checked' : '') + '> ' + esc(p.nom) + '</label>' +
-          '<small class="recap-unite">' + esc([p.niveau, p.chauffee ? '' : 'non chauffée', p.confiance === 'bonne' ? '' : 'lecture ' + p.confiance].filter(Boolean).join(' · ')) + '</small></th>' +
-          '<td>' + dimensionsLues(p) + (p.hauteur ? '<small>h ' + nf(p.hauteur, 2) + ' m</small>' : '') + '</td>' +
-          '<td>' + (p.mursExterieurs != null ? p.mursExterieurs : '?') + '</td>' +
-          '<td class="recap-noms">' + (baies.length ? baies.map(function (b) {
-            var s = b.surface || (b.largeur && b.hauteur ? b.largeur * b.hauteur : null);
-            return ({ fenetre: 'Fen.', porte_fenetre: 'P.-fen.', fenetre_toit: 'Toit', porte_entree: 'Porte' })[b.type] + ' ' +
-              (b.orientation === 'inconnue' ? '?' : b.orientation) + (s ? ' ' + nf(s, 2) + ' m²' : '') + (b.estimee ? ' ≈' : '');
-          }).join(', ') : '—') + '</td></tr>';
-      }).join('') + '</tbody></table></div>' +
-      '<div class="grid lecture-mode">' +
-      '<label class="lecture-choix span-2"><input type="radio" name="lecture-mode" value="remplacer"' + (piecesVides ? ' checked' : '') + '> Remplacer les pièces du relevé</label>' +
-      '<label class="lecture-choix span-2"><input type="radio" name="lecture-mode" value="ajouter"' + (piecesVides ? '' : ' checked') + '> Ajouter aux pièces existantes</label>' +
-      '</div>' +
-      '<div class="envoi-actions"><button type="button" class="btn primary" data-lecture-action="appliquer">Ajouter les pièces cochées au relevé</button></div>' +
-      '<p class="hint">≈ : dimension estimée. Après ajout, vérifier chaque pièce : hauteur, murs exposés, orientations, type de vitrage.</p>');
-  }
-
-  dlgLecture.addEventListener('click', function (e) {
-    if (e.target === dlgLecture || e.target.closest('[data-close]')) { dlgLecture.close(); return; }
-    if (!e.target.closest('[data-lecture-action="appliquer"]') || !lecture) return;
-    var choix = Array.prototype.map.call(dlgLecture.querySelectorAll('[data-lecture]:checked'), function (c) { return lecture.pieces[+c.dataset.lecture]; });
-    if (!choix.length) { toast('Aucune pièce cochée'); return; }
-    var remplacer = (dlgLecture.querySelector('[name="lecture-mode"]:checked') || {}).value === 'remplacer';
-    if (remplacer) state.pieces = [];
-    choix.forEach(function (lue) {
-      state.pieces.push(window.LecturePlans.versPiece(lue, nouvellePiece(state.pieces.length + 1), nouveauVitrage));
-    });
-    dlgLecture.close();
-    modification();
-    changerOnglet('pieces', false);
-    toast(choix.length + ' pièce' + (choix.length > 1 ? 's' : '') + ' ajoutée' + (choix.length > 1 ? 's' : '') + ' : à vérifier');
-  });
 
   // Vignettes : URL locale de chaque fichier, créée une fois puis réutilisée à chaque affichage.
   function vignettesPlans() {
@@ -1839,9 +1756,6 @@
           urlsPlans[pl.id] = URL.createObjectURL(blob);
           if (fenetre) fenetre.location = urlsPlans[pl.id]; else window.open(urlsPlans[pl.id], '_blank');
         }).catch(function (err) { if (fenetre) fenetre.close(); toast('Plan illisible : ' + err.message); });
-        return;
-      case 'lire-plans':
-        lirePlans();
         return;
       case 'supprimer-plan':
         var retire = state.plans[j];
