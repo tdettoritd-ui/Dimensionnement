@@ -331,8 +331,10 @@
       champ('Prénom', 'client.prenom', { autocomplete: 'off' }) +
       champ('Nom', 'client.nom', { autocomplete: 'off' }) +
       champ('Adresse (n° et rue)', 'client.adresse', { cls: 'span-2', autocomplete: 'off' }) +
-      champ('Code postal', 'client.codePostal', { kind: 'int' }) +
-      champ('Ville', 'client.ville', { autocomplete: 'off' }) +
+      champ('Code postal', 'client.codePostal', { kind: 'int', list: 'liste-cp' }) +
+      champ('Ville', 'client.ville', { autocomplete: 'off', list: 'liste-villes' }) +
+      '<p class="hint span-2" id="commune-aide">Le code postal remplit la ville, la ville remplit le code postal (connexion internet) ; le département du climat suit le code postal.</p>' +
+      '<datalist id="liste-villes"></datalist><datalist id="liste-cp"></datalist>' +
       champ('Téléphone', 'client.telephone', { kind: 'tel', autocomplete: 'off' }) +
       champ('Email', 'client.email', { kind: 'email', autocomplete: 'off' }) +
       champ('Année de construction', 'client.annee', { kind: 'int', placeholder: 'ex. 1975' }) +
@@ -991,6 +993,83 @@
       '</div></section>';
   }
 
+  /* ---------- Code postal ↔ ville (js/communes.js) ---------- */
+
+  var attenteVille = null;
+
+  function aideCommune(texte, alerte) {
+    var p = document.getElementById('commune-aide');
+    if (!p) return;
+    p.textContent = texte;
+    p.classList.toggle('warn', !!alerte);
+  }
+
+  function remplirListe(id, options) {
+    var dl = document.getElementById(id);
+    if (dl) dl.innerHTML = options.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1] || '') + '</option>'; }).join('');
+  }
+
+  function poserChamp(bind, valeur) {
+    setPath(state, bind, valeur);
+    var el = document.querySelector('[data-bind="' + bind + '"]');
+    if (el && el !== document.activeElement) el.value = valeur;
+    modification();
+  }
+
+  // Département du chantier (Climat) d'après le code postal du client : température de base recalculée.
+  function departementDepuisCodePostal(dep) {
+    var d = D.find(D.DEPARTEMENTS, dep);
+    if (!d || state.climat.departement === dep) return;
+    state.climat.departement = dep;
+    majTemperatureBase();
+    modification();
+    rafraichir();
+    toast('Climat : ' + d.label + ' (T° de base ' + state.climat.tBaseHiver + ' °C)');
+  }
+
+  function erreurCommune() {
+    aideCommune('Recherche de la commune indisponible (hors connexion ?) : saisir code postal et ville à la main.', true);
+  }
+
+  function communeDepuisCodePostal() {
+    var cp = String(state.client.codePostal || '').trim();
+    if (!/^\d{5}$/.test(cp)) return;
+    departementDepuisCodePostal(window.Communes.departementDuCodePostal(cp));
+    window.Communes.parCodePostal(cp).then(function (l) {
+      if (String(state.client.codePostal || '').trim() !== cp) return; // saisie modifiée entre-temps
+      remplirListe('liste-villes', l.map(function (c) { return [c.nom, cp]; }));
+      if (!l.length) { aideCommune('Aucune commune pour le code postal ' + cp + '.', true); return; }
+      var ville = String(state.client.ville || '');
+      var connue = l.some(function (c) { return window.Communes.cleNom(c.nom) === window.Communes.cleNom(ville); });
+      if (!connue && (!ville.trim() || l.length === 1)) poserChamp('client.ville', l[0].nom);
+      aideCommune(l.length > 1
+        ? 'Communes du ' + cp + ' : ' + l.map(function (c) { return c.nom; }).join(', ') + ' (choisir dans la liste de la ville).'
+        : cp + ' : ' + l[0].nom + '.', false);
+    }).catch(erreurCommune);
+  }
+
+  function communeDepuisVille() {
+    clearTimeout(attenteVille);
+    var saisie = String(state.client.ville || '').trim();
+    if (saisie.length < 2) return;
+    attenteVille = setTimeout(function () {
+      window.Communes.parNom(saisie).then(function (l) {
+        if (String(state.client.ville || '').trim() !== saisie) return;
+        remplirListe('liste-villes', l.map(function (c) { return [c.nom, c.codesPostaux.join(', ')]; }));
+        var exacte = l.filter(function (c) { return window.Communes.cleNom(c.nom) === window.Communes.cleNom(saisie); })[0];
+        if (!exacte) return;
+        var codes = exacte.codesPostaux;
+        remplirListe('liste-cp', codes.map(function (c) { return [c, exacte.nom]; }));
+        var cp = String(state.client.codePostal || '').trim();
+        if (codes.length === 1 && cp !== codes[0]) poserChamp('client.codePostal', codes[0]);
+        departementDepuisCodePostal(exacte.departement);
+        aideCommune(codes.length > 1
+          ? exacte.nom + ' : plusieurs codes postaux (' + codes.join(', ') + '), choisir dans la liste du code postal.'
+          : exacte.nom + ' : ' + codes[0] + '.', false);
+      }).catch(erreurCommune);
+    }, 350);
+  }
+
   /* ---------- Plans du dossier client ---------- */
 
   var urlsPlans = {}; // id → URL locale du fichier (vignettes, consultation)
@@ -1632,6 +1711,8 @@
     if (!el.dataset.bind || el.tagName === 'SELECT') return;
     setPath(state, el.dataset.bind, el.value);
     if (el.dataset.bind === 'climat.altitude') majTemperatureBase();
+    if (el.dataset.bind === 'client.codePostal') communeDepuisCodePostal();
+    if (el.dataset.bind === 'client.ville') communeDepuisVille();
     modification();
     rafraichir();
   });
