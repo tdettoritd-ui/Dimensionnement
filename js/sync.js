@@ -327,7 +327,27 @@
     planifier();
   }
 
+  // Appel d'une fonction serveur (Supabase Edge Function) avec la session de l'utilisateur.
+  // Résout le JSON renvoyé ; en cas d'échec, rejette avec le message « erreur » de la fonction.
+  function fonction(nom, corps) {
+    if (!etat.configure) return Promise.reject(erreur('non_configure', 'Synchronisation non configurée'));
+    return authentifie('/functions/v1/' + nom, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps || {})
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var j = null;
+        try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = null; }
+        if (r.ok) return j;
+        if (r.status === 404) throw erreur('serveur', 'Fonction « ' + nom + ' » absente du serveur : elle doit être installée dans Supabase');
+        throw erreur(r.status === 401 ? 'deconnecte' : 'serveur', (j && j.erreur) || 'Erreur serveur (' + r.status + ')');
+      });
+    });
+  }
+
   api.initialiser = initialiser;
+  api.fonction = fonction;
   api.connecter = connecter;
   api.deconnecter = deconnecter;
   api.synchroniser = synchroniser;

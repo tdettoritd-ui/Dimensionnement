@@ -151,7 +151,22 @@
     iti_itr: 'ITI sur isolation répartie', ite_itr: 'ITE sur isolation répartie', mixte: 'isolations des murs différentes'
   };
 
+  // Nom affiché du client : « Prénom Nom » (anciens relevés : nom complet dans « nom »).
+  function nomClient(c) {
+    c = c || {};
+    return [c.prenom, c.nom].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(' ');
+  }
+
+  // Adresse affichée : « rue, CP ville » (anciens relevés : adresse complète dans « adresse »).
+  function adresseClient(c) {
+    c = c || {};
+    var cpVille = [c.codePostal, c.ville].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(' ');
+    return [String(c.adresse || '').trim(), cpVille].filter(Boolean).join(', ');
+  }
+
   root.Fmt = {
+    nomClient: nomClient,
+    adresseClient: adresseClient,
     LIBELLES_ISOLATION: LIBELLES_ISOLATION,
     esc: esc,
     nf: nf,

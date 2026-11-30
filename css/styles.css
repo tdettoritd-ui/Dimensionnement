@@ -646,3 +646,14 @@ table.recap td.recap-noms { text-align: left; white-space: normal; min-width: 14
 
 /* L'attribut hidden l'emporte sur les display des composants. */
 [hidden] { display: none !important; }
+
+/* Envoi vers Interfast */
+.interfast-bloc { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.interfast-ok { margin: 0; color: var(--ok); font-weight: 600; font-size: .9rem; }
+.interfast-deja { background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; font-size: .9rem; }
+.interfast-doublons { margin: 12px 0; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.interfast-doublons .lbl { margin: 0 0 6px; }
+.interfast-liste { list-style: none; margin: 0 0 8px; padding: 0; }
+.interfast-liste li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.interfast-liste li:last-child { border-bottom: none; }
+#dlg-interfast textarea { width: 100%; font: inherit; }

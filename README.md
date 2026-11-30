@@ -12,6 +12,8 @@ Application web (PWA) pour réaliser un relevé technique chez un client et obte
 - **Vitrages** : saisie détaillée fenêtre par fenêtre, ou rapide (peu / moyennement / très vitré).
 - **Deux modes de dimensionnement** : pièce par pièce (split et radiateur conseillés par pièce) ou global (volume total : surface, hauteur, niveaux, périmètre, vitrages du logement).
 
+- **Envoi vers Interfast** (encart Client) : récapitulatif modifiable de la fiche client, recherche des clients Interfast ressemblants (pour éviter les doublons), puis création dans Interfast **seulement après « Valider l'envoi »**. Voir « Envoi vers Interfast » plus bas.
+
 ## Utilisation
 
 Aucune dépendance ni compilation : ce sont des fichiers statiques.
@@ -47,6 +49,8 @@ Fonctionnement : la synchronisation a lieu à l'ouverture, au retour sur l'appli
 | `js/entreprise.js` | « Mon entreprise » : logo, coordonnées |
 | `js/rapport.js` | Génération du PDF |
 | `js/envoi.js` | Envoi par email (partage / messagerie) |
+| `js/interfast.js` | Envoi de la fiche client vers Interfast (récapitulatif, anti-doublon, validation) |
+| `supabase/functions/interfast-client/` | Fonction serveur qui garde la clé API Interfast |
 | `js/app.js` | Rendu, saisie, chantiers sauvegardés, barre d'actions, thème |
 | `js/config.js` | Adresse et clé publique Supabase (vide = pas de synchronisation) |
 | `js/sync.js` | Synchronisation des chantiers entre appareils |
@@ -158,3 +162,21 @@ Impact sur une maison de 100 m² à Sarreguemines (parpaing + PSE 4 cm, combles 
 - **Email** : sans serveur, l'application ne peut pas expédier le message elle-même. « Partager le PDF » (téléphones) joint le PDF dans la messagerie choisie ; l'adresse du client est copiée pour être collée dans « À ». « Ouvrir ma messagerie » prépare l'email ; sur ordinateur, le PDF est téléchargé pour être joint.
 - **Changer le logo** : remplacer `logo.png` / `logo-embleme.png` (ou choisir une image dans « Mon entreprise », stockée sur l'appareil).
 - Le relevé en cours est conservé automatiquement (brouillon) même sans sauvegarde explicite ; « Sauver » l'ajoute à « Mes chantiers ».
+
+## Envoi vers Interfast
+
+Bouton « Envoyer vers Interfast » en bas de l'encart **Client** (visible quand la synchronisation est configurée ; il faut être connecté).
+
+1. La fenêtre reprend la fiche : prénom, nom, adresse (n° et rue), code postal, ville, téléphone (mis au format +33), email, catégorie **Prospect** (par défaut) ou **Client**, et un commentaire (date du relevé, système, puissances). Les anciens relevés, où nom et adresse étaient saisis d'un bloc, sont découpés automatiquement : à vérifier.
+2. Les clients Interfast ressemblants (même nom ou même téléphone) sont affichés : « C'est lui : relier » rattache le chantier à ce client sans en créer un nouveau.
+3. **Rien n'est envoyé avant « Valider l'envoi vers Interfast ».** Le client est alors créé comme particulier ; sa référence Interfast est gardée dans le chantier (« ✓ Client créé dans Interfast · C0xxx ») et synchronisée sur tous les appareils. Les corrections faites dans la fenêtre sont reportées dans la fiche du relevé.
+
+L'application n'appelle pas Interfast elle-même : la clé API Interfast ne doit jamais être dans ce dépôt (public). Elle est gardée par la fonction serveur `supabase/functions/interfast-client`, que seuls les comptes connectés de l'équipe peuvent appeler.
+
+### Installation (une seule fois)
+
+1. **Clé API Interfast** : dans Interfast, page de profil, générer une clé API (l'accès API dépend de l'abonnement Interfast).
+2. **Fonction** : Supabase > Edge Functions > *Deploy a new function* > *Via Editor*, nom `interfast-client`, coller le contenu de `supabase/functions/interfast-client/index.ts`, puis *Deploy*.
+   En ligne de commande : `supabase functions deploy interfast-client --project-ref taxmynmugovbfyopnare`.
+3. **Secret** : Supabase > Edge Functions > *Secrets* : ajouter `INTERFAST_API_KEY` = la clé. Facultatif : `INTERFAST_API_URL` (par défaut `https://app.inter-fast.fr`), `ORIGINES_AUTORISEES` (par défaut `https://dimensionnement.chfee.fr` et `http://localhost:8080`).
+4. Si l'envoi répond « Invalid JWT » : dans les réglages de la fonction, désactiver *Verify JWT* ; la fonction vérifie elle-même la session auprès de Supabase.

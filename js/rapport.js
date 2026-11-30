@@ -53,7 +53,7 @@
 
   function nomFichier(state) {
     var LIGATURES = { '\u0153': 'oe', '\u0152': 'OE', '\u00e6': 'ae', '\u00c6': 'AE' };
-    var client = (state.client.nom || '')
+    var client = (F.nomClient(state.client) || '')
       .replace(/[\u0153\u0152\u00e6\u00c6\u0142\u0141\u0131\u0111\u0110\u00df]/g, function (ch) {
         return LIGATURES[ch] || TRANSLITTERATION[ch];
       })
@@ -194,7 +194,7 @@
     y += 6;
     police(doc, 9.5, false, TEXTE);
     var sousTitre = [
-      c.nom || 'Client non renseigné',
+      F.nomClient(c) || 'Client non renseigné',
       c.date ? 'relevé du ' + F.dateFr(c.date) : '',
       ent.technicien ? 'technicien : ' + ent.technicien : ''
     ].filter(Boolean).join(' · ');
@@ -232,7 +232,7 @@
     var u = C.uEnveloppe(k);
     paire(
       ['Client', [
-        ['Nom', c.nom], ['Adresse', c.adresse], ['Téléphone', c.telephone], ['Email', c.email],
+        ['Nom', F.nomClient(c)], ['Adresse', F.adresseClient(c)], ['Téléphone', c.telephone], ['Email', c.email],
         ['Année de construction', c.annee], ['Chauffage actuel', c.generation ? F.libelle(D.GENERATIONS, c.generation) : '']
       ]],
       ['Prime Anah / MaPrimeRénov\'', [
@@ -524,7 +524,7 @@
       doc.setLineWidth(0.3);
       doc.line(MARGE, HAUT - 11, LARG - MARGE, HAUT - 11);
       police(doc, 7.5, false, GRIS);
-      doc.text(t([ent.nom, 'Relevé ' + (c.nom || '')].filter(Boolean).join(' – ')), MARGE, HAUT - 7);
+      doc.text(t([ent.nom, 'Relevé ' + F.nomClient(c)].filter(Boolean).join(' – ')), MARGE, HAUT - 7);
       doc.text('Page ' + pg + ' / ' + n, LARG - MARGE, HAUT - 7, { align: 'right' });
     }
 

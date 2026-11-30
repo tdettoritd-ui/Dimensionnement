@@ -154,7 +154,7 @@
       systeme: systeme === 'air_air' ? 'air_air' : 'air_eau',
       mode: mode === 'global' ? 'global' : 'pieces',
       global: nouveauGlobal(),
-      client: { nom: '', adresse: '', telephone: '', email: '', annee: '', date: aujourdhui(), generation: '' },
+      client: { prenom: '', nom: '', adresse: '', codePostal: '', ville: '', telephone: '', email: '', annee: '', date: aujourdhui(), generation: '' },
       climat: climat || climatDefaut(),
       installation: {
         ballonTampon: '', volumeTampon: '', ecsPac: '', ballonThermo: '', ecsEmplacement: '',
@@ -326,16 +326,30 @@
   /* ---------- Encarts ---------- */
 
   function renderClient() {
-    return encart('client', 'Client', esc(state.client.nom || ''),
+    return encart('client', 'Client', esc(F.nomClient(state.client)),
       '<div class="grid">' +
-      champ('Nom du client', 'client.nom', { cls: 'span-2', autocomplete: 'off' }) +
-      champ('Adresse', 'client.adresse', { cls: 'span-2', autocomplete: 'off' }) +
+      champ('Prénom', 'client.prenom', { autocomplete: 'off' }) +
+      champ('Nom', 'client.nom', { autocomplete: 'off' }) +
+      champ('Adresse (n° et rue)', 'client.adresse', { cls: 'span-2', autocomplete: 'off' }) +
+      champ('Code postal', 'client.codePostal', { kind: 'int' }) +
+      champ('Ville', 'client.ville', { autocomplete: 'off' }) +
       champ('Téléphone', 'client.telephone', { kind: 'tel', autocomplete: 'off' }) +
       champ('Email', 'client.email', { kind: 'email', autocomplete: 'off' }) +
       champ('Année de construction', 'client.annee', { kind: 'int', placeholder: 'ex. 1975' }) +
       champ('Date du relevé', 'client.date', { kind: 'date' }) +
       liste('Génération de chauffage actuelle', 'client.generation', table2options(D.GENERATIONS), { vide: '— Non renseignée —', cls: 'span-2' }) +
-      '</div>');
+      '</div>' + blocInterfast());
+  }
+
+  // Envoi de la fiche client vers Interfast (js/interfast.js) : bouton, ou rappel du client relié.
+  function blocInterfast() {
+    if (!window.Sync.etat().configure) return '';
+    var it = state.client.interfast;
+    return '<div class="interfast-bloc" id="interfast-bloc">' +
+      (it ? '<p class="interfast-ok">✓ ' + (it.lie ? 'Relié au client' : 'Client créé dans') + ' Interfast' +
+        (it.reference ? ' · ' + esc(it.reference) : '') + (it.date ? ' · le ' + esc(dateFr(it.date.slice(0, 10))) : '') + '</p>' : '') +
+      '<button type="button" class="btn' + (it ? ' small' : ' primary') + '" data-action="interfast">' +
+      (it ? 'Renvoyer vers Interfast…' : 'Envoyer vers Interfast') + '</button></div>';
   }
 
   function isolant(label, key) {
@@ -942,7 +956,7 @@
     var anah = res.anah;
     var personnesKo = personnesInvalides();
     return '<section class="card" aria-labelledby="titre-recap"><div class="card-head"><h2 class="card-title" id="titre-recap">Récapitulatif</h2>' +
-      '<span class="card-sub">' + esc(F.libelle(D.SYSTEMES, res.systeme)) + (state.client.nom ? ' · ' + esc(state.client.nom) : '') + '</span></div>' +
+      '<span class="card-sub">' + esc(F.libelle(D.SYSTEMES, res.systeme)) + (F.nomClient(state.client) ? ' · ' + esc(F.nomClient(state.client)) : '') + '</span></div>' +
       '<div class="card-body">' +
       (alertes ? '<p class="hint warn">⚠ ' + alertes + ' pièce' + (alertes > 1 ? 's' : '') + ' à compléter ou à vérifier (voir le tableau).</p>' : '') +
       (personnesKo ? '<p class="hint warn">⚠ Personnes au foyer : « ' + esc(state.prime.personnes) + ' » ignoré (onglet Prime).</p>' : '') +
@@ -1585,7 +1599,7 @@
       '<div class="tot cool" title="Besoin simultané de la maison ; somme des pièces : ' + kW(res.climSommePieces) + '">' +
       '<span>Clim · pic ' + F.esc(res.climCreneau || '') + '</span><small>' + palierBarre(res.palierClimatisation) + '</small><strong>' + kW(res.climatisation) + '</strong></div>');
 
-    setHTML('sub-client', esc(state.client.nom || ''));
+    setHTML('sub-client', esc(F.nomClient(state.client)));
     setHTML('sub-climat', esc(libelleClimat()));
     var tb = C.temperatureBase(state.climat);
     setHTML('t-base-aide', tb
@@ -1599,7 +1613,7 @@
     var champVex = document.querySelector('[data-bind="climat.debitExtrait"]');
     if (champVex && vent) champVex.placeholder = 'auto : ' + nf(vent.vexTable);
     document.getElementById('chantier-courant').textContent =
-      (state.client.nom || 'Nouveau relevé') + (state.id ? '' : ' · non sauvegardé') + (modifie && state.id ? ' · modifié' : '');
+      (F.nomClient(state.client) || 'Nouveau relevé') + (state.id ? '' : ' · non sauvegardé') + (modifie && state.id ? ' · modifié' : '');
   }
 
   /* ---------- Saisie ---------- */
@@ -1699,6 +1713,9 @@
     var j = parseInt(bt.dataset.j, 10);
     var p = state.pieces[i];
     switch (bt.dataset.action) {
+      case 'interfast':
+        ouvrirInterfast();
+        break;
       case 'ajouter-piece':
         ajouterPiece();
         return;
@@ -1865,8 +1882,8 @@
         var res = C.calculChantier(normaliser(c.data));
         return '<li' + (c.id === state.id ? ' class="current"' : '') + '>' +
           '<button type="button" class="chantier-load" data-load="' + esc(c.id) + '">' +
-          '<strong>' + esc(cl.nom || 'Sans nom') + '</strong>' +
-          '<span class="muted small">' + esc(dateFr(cl.date)) + (cl.adresse ? ' · ' + esc(cl.adresse) : '') + '</span>' +
+          '<strong>' + esc(F.nomClient(cl) || 'Sans nom') + '</strong>' +
+          '<span class="muted small">' + esc(dateFr(cl.date)) + (F.adresseClient(cl) ? ' · ' + esc(F.adresseClient(cl)) : '') + (cl.interfast ? ' · Interfast ✓' : '') + '</span>' +
           '<span class="small">' + esc(F.libelle(D.SYSTEMES, res.systeme)) + ' · ' + kW(res.chauffage) + ' chauffage · ' + kW(res.climatisation) + ' clim' +
           (es.configure && c.envoye !== true ? ' <em class="a-envoyer">à envoyer</em>' : '') + '</span>' +
           '</button>' +
@@ -1924,7 +1941,7 @@
       var l = chantiers();
       var cible = l.find(function (x) { return x.id === del.dataset.delete; });
       if (!cible) return;
-      if (!confirm('Supprimer définitivement le chantier « ' + ((cible.data.client || {}).nom || 'Sans nom') + ' » ?')) return;
+      if (!confirm('Supprimer définitivement le chantier « ' + (F.nomClient(cible.data.client) || 'Sans nom') + ' » ?')) return;
       ecrire(CLE_CHANTIERS, l.filter(function (x) { return x.id !== cible.id; }));
       window.Sync.supprimer(cible.id);
       nettoyerPlans(idsPlans(cible.data));
@@ -1973,6 +1990,22 @@
     modification();
     render();
     allerPiece(np.uid, false);
+  }
+
+  function ouvrirInterfast() {
+    var cible = state;
+    window.Interfast.ouvrir(state, function (r) {
+      if (state !== cible) return; // relevé changé entre-temps (fenêtre modale : ne devrait pas arriver)
+      var c = state.client;
+      var tel = c.telephone;
+      Object.assign(c, r.champs);
+      // Numéro inchangé : on garde la saisie d'origine (« 06 12… ») plutôt que le format international.
+      if (window.Interfast.telephoneInternational(tel) === r.champs.telephone) c.telephone = tel;
+      c.interfast = r.interfast;
+      render();
+      sauvegarder();
+      toast(r.interfast.lie ? 'Chantier relié au client Interfast' : 'Client créé dans Interfast' + (r.interfast.reference ? ' (' + r.interfast.reference + ')' : ''));
+    });
   }
 
   function nouveauReleve() {
@@ -2094,6 +2127,7 @@
 
   window.Entreprise.initialiser();
   window.Envoi.initialiser();
+  window.Interfast.initialiser();
 
   /* ---------- Synchronisation entre appareils ---------- */
 

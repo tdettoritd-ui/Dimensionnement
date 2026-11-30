@@ -25,7 +25,7 @@
 
   function objet(state) {
     var c = state.client;
-    return ['Relevé technique', c.nom, c.date ? F.dateFr(c.date) : ''].filter(Boolean).join(' – ');
+    return ['Relevé technique', F.nomClient(c), c.date ? F.dateFr(c.date) : ''].filter(Boolean).join(' – ');
   }
 
   function message(state) {
