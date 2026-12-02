@@ -402,6 +402,7 @@ select {
 .piece-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 8px 8px 4px; }
 .piece-name { font-weight: 650; font-size: 1.05rem; background: transparent; border-color: transparent; padding: 6px 8px; flex: 1 1 140px; min-width: 0; }
 .piece-name:hover { border-color: var(--border); }
+.piece-nom-choix { flex: 0 0 96px; width: 96px; min-width: 0; padding: 6px 24px 6px 8px; font-size: .85rem; color: var(--muted); }
 .piece-chips { display: flex; gap: 4px; flex: none; margin-left: auto; }
 .chip { font-size: .78rem; font-weight: 650; padding: 3px 7px; border-radius: 999px; font-variant-numeric: tabular-nums; }
 .chip.heat { background: var(--heat-soft); color: var(--heat); }

@@ -871,6 +871,10 @@
       '<button type="button" class="btn ghost icon-btn" data-action="replier" data-i="' + i + '" aria-expanded="' + !replie + '" aria-label="' + (replie ? 'Déplier' : 'Replier') + ' la pièce">' +
       '<svg class="chev' + (replie ? ' closed' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
       '<input class="piece-name" data-bind="pieces.' + i + '.nom" value="' + esc(p.nom) + '" list="noms-pieces" aria-label="Nom de la pièce" autocomplete="off">' +
+      '<select class="piece-nom-choix" data-nom-piece="' + i + '" aria-label="Choisir le nom de la pièce" title="Choisir un nom">' +
+      '<option value="">Choisir…</option>' +
+      NOMS_PIECES.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') +
+      '</select>' +
       '<span class="piece-chips" id="chips-' + p.uid + '"></span>' +
       '<button type="button" class="btn ghost icon-btn" data-action="dupliquer-piece" data-i="' + i + '" aria-label="Dupliquer la pièce" title="Dupliquer">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></button>' +
@@ -879,6 +883,20 @@
       '</div>' +
       (replie ? '' : '<div class="card-body">' + corps + '</div>') +
       '</section>';
+  }
+
+  // Noms de pièces proposés dans le menu déroulant (le nom reste modifiable à la main).
+  var NOMS_PIECES = ['Séjour', 'Salon', 'Salle à manger', 'Pièce de vie', 'Cuisine', 'Chambre', 'Chambre parentale',
+    'Chambre d\'amis', 'Bureau', 'Salle de bain', 'Salle d\'eau', 'WC', 'Entrée', 'Couloir', 'Dégagement', 'Palier',
+    'Mezzanine', 'Dressing', 'Véranda', 'Buanderie', 'Cellier', 'Salle de jeux', 'Combles aménagés', 'Atelier', 'Garage'];
+
+  // Nom choisi dans le menu : numéroté si une autre pièce le porte déjà (« Chambre 2 »).
+  function nomPieceLibre(nom, i) {
+    var autres = state.pieces.filter(function (p, k) { return k !== i; }).map(function (p) { return String(p.nom || '').trim().toLowerCase(); });
+    if (autres.indexOf(nom.toLowerCase()) < 0) return nom;
+    var n = 2;
+    while (autres.indexOf((nom + ' ' + n).toLowerCase()) >= 0) n++;
+    return nom + ' ' + n;
   }
 
   /* ---------- Récapitulatif (fin de saisie) ---------- */
@@ -1404,7 +1422,7 @@
     document.getElementById('app').innerHTML =
       contenuOnglet(ongletActif()) + suiteOnglets() +
       '<datalist id="noms-pieces">' +
-      ['Séjour', 'Salon', 'Salle à manger', 'Cuisine', 'Chambre', 'Chambre parentale', 'Bureau', 'Salle de bain', 'Salle d\'eau', 'Entrée', 'Couloir', 'Véranda', 'Buanderie']
+      NOMS_PIECES
         .map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') +
       '</datalist>';
 
@@ -1754,6 +1772,15 @@
     if (el.hasAttribute('data-plan-ajout')) {
       ajouterPlans(Array.prototype.slice.call(el.files || []));
       el.value = '';
+      return;
+    }
+    if (el.dataset.nomPiece != null) {
+      var ip = +el.dataset.nomPiece;
+      if (el.value && state.pieces[ip]) {
+        state.pieces[ip].nom = nomPieceLibre(el.value, ip);
+        modification();
+        render();
+      }
       return;
     }
     if (!el.dataset.bind || el.tagName !== 'SELECT') return;
