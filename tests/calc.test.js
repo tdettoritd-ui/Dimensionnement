@@ -952,3 +952,22 @@ test('ballon de découplage : réchauffage ajouté au besoin de la PAC (option)'
   assert.equal(C.besoinBallon({ installation: ins({ rechauffageBallon: 'oui', volumeTampon: '' }) }), null);
   assert.equal(C.besoinBallon({ systeme: 'air_air', installation: ins({ rechauffageBallon: 'oui' }) }), null);
 });
+
+test('fenêtres identiques : nombre sur une seule ligne de baie', () => {
+  const V = (o) => ({ orientation: 'S', type: 'double', surface: '1,35', volet: 'non', ...o });
+  const P = (vitrages) => ({ longueur: '6', largeur: '4', hauteur: '2,5', lineaire: '10', sousToiture: 'non', debit: '20', vitrages });
+  const trois = C.calculPiece(P([V({ nombre: '3' })]), climat);
+  const separees = C.calculPiece(P([V({}), V({}), V({})]), climat);
+  // Même résultat que trois baies saisies séparément : surface, murs, déperditions, ponts thermiques, soleil.
+  proche(trois.surfaceVitree, 3 * 1.35);
+  proche(trois.smur, separees.smur);
+  proche(trois.G, separees.G);
+  proche(trois.pontsThermiques.total, separees.pontsThermiques.total);
+  proche(trois.apports.solaires, separees.apports.solaires);
+  proche(trois.climatisation, separees.climatisation);
+  // Vide, 0 ou invalide : une baie.
+  assert.equal(C.nombreBaies({}), 1);
+  assert.equal(C.nombreBaies({ nombre: '0' }), 1);
+  assert.equal(C.nombreBaies({ nombre: '2' }), 2);
+  proche(C.surfaceBaies({ surface: '2', nombre: '2' }), 4);
+});

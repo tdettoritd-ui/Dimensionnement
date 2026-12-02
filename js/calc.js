@@ -328,6 +328,17 @@
     return o && o.cren ? o.cren.slice() : valeurs;
   }
 
+  // Nombre de baies identiques (même taille, même orientation) : 1 par défaut.
+  function nombreBaies(vitrage) {
+    var n = Math.round(num(vitrage.nombre));
+    return n >= 1 ? n : 1;
+  }
+
+  // Surface totale d'une ligne de baies (surface d'une baie × nombre).
+  function surfaceBaies(vitrage) {
+    return Math.max(num(vitrage.surface), 0) * nombreBaies(vitrage);
+  }
+
   // Baie : 'fenetre' (fenêtre ou porte-fenêtre), 'toit' (fenêtre de toit) ou 'porte' (porte d'entrée) ;
   // relevés antérieurs : fenêtre de toit reconnue à son orientation.
   function typeBaie(vitrage) {
@@ -596,11 +607,12 @@
       if (!mur.bois) {
         if (piece.vitrageMode === 'rapide') {
           var S = 0;
-          vitragesPiece(piece).forEach(function (v) { S += Math.max(num(v.surface), 0); });
+          vitragesPiece(piece).forEach(function (v) { S += surfaceBaies(v); });
           l.menuiserie = S > 0 ? Math.max(4 * Math.sqrt(S), T.perimetreRapide * S) : 0;
         } else {
           (piece.vitrages || []).forEach(function (v) {
-            if (!fenetreDeToit(v)) l.menuiserie += 4 * Math.sqrt(Math.max(num(v.surface), 0));
+            // Pourtour de chaque baie : n baies identiques = n fois le pourtour d'une baie.
+            if (!fenetreDeToit(v)) l.menuiserie += nombreBaies(v) * 4 * Math.sqrt(Math.max(num(v.surface), 0));
           });
         }
         d.menuiserie = T.menuiserie[iso] * l.menuiserie;
@@ -724,7 +736,7 @@
     }
     // Baies : la plus grande d'abord, sur le niveau le moins vitré ; fenêtres de toit en haut.
     var vitrees = niveaux.map(function () { return 0; });
-    (g.vitrages || []).slice().sort(function (a, b) { return num(b.surface) - num(a.surface); }).forEach(function (v) {
+    (g.vitrages || []).slice().sort(function (a, b) { return surfaceBaies(b) - surfaceBaies(a); }).forEach(function (v) {
       var cible = 0;
       if (fenetreDeToit(v)) {
         cible = n - 1;
@@ -732,7 +744,7 @@
         for (var j = 1; j < n; j++) if (vitrees[j] < vitrees[cible]) cible = j;
       }
       niveaux[cible].vitrages.push(v);
-      vitrees[cible] += Math.max(num(v.surface), 0);
+      vitrees[cible] += surfaceBaies(v);
     });
     return niveaux;
   }
@@ -770,7 +782,7 @@
     var solaires = 0; // pointe de chaque baie additionnée (calcul d'origine)
     var vitrages = 0;
     vitragesPiece(piece).forEach(function (v) {
-      var s = Math.max(num(v.surface), 0);
+      var s = surfaceBaies(v);
       if (!(s > 0)) return;
       var f = fenetre(v, climat);
       var verticale = !fenetreDeToit(v);
@@ -894,7 +906,7 @@
     var surfaceFenetresToit = 0;
     var deperditionsVitrages = 0;
     vitragesPiece(piece).forEach(function (v) {
-      var surface = Math.max(num(v.surface), 0);
+      var surface = surfaceBaies(v);
       if (typeBaie(v) === 'porte') surfacePortes += surface; else surfaceVitree += surface;
       if (fenetreDeToit(v)) surfaceFenetresToit += surface;
       deperditionsVitrages += uVitrage(v, climat) * surface;
@@ -1245,6 +1257,8 @@
     plancherBas: plancherBas,
     uVitrage: uVitrage,
     typeBaie: typeBaie,
+    nombreBaies: nombreBaies,
+    surfaceBaies: surfaceBaies,
     fenetre: fenetre,
     palier: palier,
     radiateurExistant: radiateurExistant,

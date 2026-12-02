@@ -1,6 +1,6 @@
 // Service worker : met l'application en cache pour un usage hors ligne sur le terrain.
 // Incrémenter VERSION à chaque modification des fichiers listés.
-var VERSION = 'releve-pac-v53';
+var VERSION = 'releve-pac-v54';
 var FICHIERS = [
   './',
   './index.html',

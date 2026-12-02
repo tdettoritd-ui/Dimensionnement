@@ -593,11 +593,23 @@
       bascule('Type de baie', base + '.baie', [['fenetre', 'Fenêtre'], ['toit', 'De toit'], ['porte', 'Porte']], { obligatoire: true, cls: 'span-2' }) +
       (baie === 'porte'
         ? liste('Type de porte', base + '.porte', D.PORTES.map(function (p) { return { value: p.id, label: p.label + ' (U ' + nf(p.u, 1) + ')' }; }), { cls: 'span-2' }) +
-          champ('Surface de la porte', base + '.surface', { kind: 'num', unite: 'm²', placeholder: String(D.SURFACE_PORTE).replace('.', ',') })
+          champ('Surface de la porte', base + '.surface', { kind: 'num', unite: 'm²', placeholder: String(D.SURFACE_PORTE).replace('.', ',') }) +
+          champNombre(base, v)
         : liste(baie === 'toit' ? 'Pan de toit' : 'Orientation', base + '.orientation', orientations) +
-          champ('Surface de la baie', base + '.surface', { kind: 'num', unite: 'm²' }) +
+          champ('Surface d\'une baie', base + '.surface', { kind: 'num', unite: 'm²' }) +
+          champNombre(base, v) +
           choixFenetre(base)) +
       '</div>' + texteUw(v) + '</div>';
+  }
+
+  // Nombre de baies identiques (même taille, même orientation, même vitrage) sur cette ligne.
+  function champNombre(base, v) {
+    return champ('Nombre identiques', base + '.nombre', { kind: 'int', placeholder: '1', aide: texteNombreBaies(v), aideId: 'nb-baie-' + v.uid });
+  }
+
+  function texteNombreBaies(v) {
+    var n = C.nombreBaies(v);
+    return n > 1 ? n + ' baies identiques : ' + nf(C.surfaceBaies(v), 2) + ' m² au total.' : '';
   }
 
   // Fenêtres du logement : valeurs par défaut de toutes les baies (modifiables baie par baie).
@@ -1562,6 +1574,7 @@
 
   function rafraichirGlobal(res) {
     var g = state.global;
+    g.vitrages.forEach(function (v) { setHTML('nb-baie-' + v.uid, texteNombreBaies(v)); });
     var cible = document.getElementById('res-global');
     if (cible) {
       setHTML('res-global', blocGlobal(res));
@@ -1628,6 +1641,7 @@
           '. Toiture : rampants ' + nf(m.rampants, 1) + ' m² + plafond ' + nf(m.plafond, 1) + ' m² + murets ' + nf(m.murets, 1) + ' m² ; volume ' + nf(m.volume, 1) +
           ' m³. Murs extérieurs : ne compter que les murs pleine hauteur (pignons).'
         : '');
+      p.vitrages.forEach(function (v) { setHTML('nb-baie-' + v.uid, texteNombreBaies(v)); });
       var champConfort = document.querySelector('[data-bind="pieces.' + i + '.tConfortHiver"]');
       if (champConfort) champConfort.placeholder = 'auto : ' + nf(C.num(state.climat.tConfortHiver), 1);
       var champOcc = document.querySelector('[data-bind="pieces.' + i + '.occupants"]');
