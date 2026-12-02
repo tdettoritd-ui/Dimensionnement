@@ -157,7 +157,7 @@
       client: { prenom: '', nom: '', adresse: '', codePostal: '', ville: '', telephone: '', email: '', annee: '', date: aujourdhui(), generation: '' },
       climat: climat || climatDefaut(),
       installation: {
-        ballonTampon: '', volumeTampon: '', ecsPac: '', ballonThermo: '', ecsEmplacement: '',
+        ballonTampon: '', volumeTampon: '', rechauffageBallon: '', ballonEcart: '', ballonDuree: '', ecsPac: '', ballonThermo: '', ecsEmplacement: '',
         electrique: '', regulation: '', miniTableau: '',
         distUiUe: '', distUeTableau: '', distUiTableau: '', distTableauSousTableau: '', condensats: '',
         regimeEau: '55/45',
@@ -485,6 +485,14 @@
       '<div class="grid">' +
       bascule('Ballon tampon', 'installation.ballonTampon') +
       (i.ballonTampon === 'oui' ? champ('Volume du ballon tampon', 'installation.volumeTampon', { kind: 'num', unite: 'L' }) : '<div class="spacer"></div>') +
+      (i.ballonTampon === 'oui'
+        ? bascule('Ajouter le réchauffage du ballon (découplage) au besoin de la PAC', 'installation.rechauffageBallon', OUI_NON, { cls: 'span-2' }) +
+          (i.rechauffageBallon === 'oui'
+            ? champ('Écart à rattraper', 'installation.ballonEcart', { kind: 'num', unite: 'K', placeholder: 'auto : ' + D.BALLON.ecart }) +
+              champ('Durée de réchauffage', 'installation.ballonDuree', { kind: 'num', unite: 'h', placeholder: 'auto : ' + D.BALLON.duree })
+            : '') +
+          '<p class="hint span-2" id="ballon-aide"></p>'
+        : '') +
       bascule('ECS produite par la PAC ?', 'installation.ecsPac') +
       (i.ecsPac === 'non' ? bascule('Ballon thermodynamique ?', 'installation.ballonThermo') : '<div class="spacer"></div>') +
       // Intégré ou déporté : seulement pour une ECS produite par la PAC (pas pour un ballon thermodynamique).
@@ -963,8 +971,8 @@
       (alertes ? '<p class="hint warn">⚠ ' + alertes + ' pièce' + (alertes > 1 ? 's' : '') + ' à compléter ou à vérifier (voir le tableau).</p>' : '') +
       (personnesKo ? '<p class="hint warn">⚠ Personnes au foyer : « ' + esc(state.prime.personnes) + ' » ignoré (onglet Prime).</p>' : '') +
       '<div class="kpis">' +
-      '<div class="kpi heat"><span>Chauffage</span><strong>' + kW(res.chauffage) + '</strong><small>Palier ' + esc(F.textePalierPac(res.palierChauffage)) +
-        (surface > 0 ? ' · ' + nf(res.chauffage / surface) + ' W/m²' : '') + '</small></div>' +
+      '<div class="kpi heat"><span>Chauffage' + (res.ballon ? ' (pièces + ballon)' : '') + '</span><strong>' + kW(res.chauffagePac) + '</strong><small>Palier ' + esc(F.textePalierPac(res.palierChauffage)) +
+        (res.ballon ? ' · dont ballon ' + kW(res.ballon.total) : surface > 0 ? ' · ' + nf(res.chauffage / surface) + ' W/m²' : '') + '</small></div>' +
       '<div class="kpi cool"><span>Climatisation (groupe ext.)</span><strong>' + kW(res.climatisation) + '</strong><small>Palier ' + esc(F.textePalierPac(res.palierClimatisation)) +
         ' · pic ' + esc(res.climCreneau) + '</small></div>' +
       '</div>' +
@@ -983,7 +991,10 @@
       (radiateurs ? '<th scope="col">Radiateur neuf</th><th scope="col">Radiateurs existants</th>' : '') +
       '</tr></thead><tbody>' + (lignes || '<tr><td colspan="' + colonnes + '">Aucune pièce.</td></tr>') + '</tbody>' +
       '<tfoot><tr><th scope="row">Total</th><td>' + nf(surface, 1) + ' m²</td><td class="c-heat">' + kW(res.chauffage) + '</td><td class="c-cool">' + kW(res.climSommePieces) + '</td><td class="c-cool">' + kW(somme(res.pieces, function (r) { return r.climatisationHoraire; })) + '</td><td colspan="' + (colonnes - 5) + '"></td></tr>' +
-      '<tr><th scope="row">Clim simultanée</th><td></td><td></td><td class="c-cool">' + kW(res.climatisation) + '</td><td colspan="' + (colonnes - 4) + '"></td></tr></tfoot>' +
+      '<tr><th scope="row">Clim simultanée</th><td></td><td></td><td class="c-cool">' + kW(res.climatisation) + '</td><td colspan="' + (colonnes - 4) + '"></td></tr>' +
+      (res.ballon ? '<tr><th scope="row">Réchauffage ballon</th><td>' + nf(res.ballon.volume) + ' L</td><td class="c-heat">' + kW(res.ballon.total) + '</td><td colspan="' + (colonnes - 3) + '"></td></tr>' +
+        '<tr><th scope="row">Chauffage PAC</th><td></td><td class="c-heat">' + kW(res.chauffagePac) + '</td><td colspan="' + (colonnes - 3) + '"></td></tr>' : '') +
+      '</tfoot>' +
       '</table></div>' +
       '<p class="hint">Clim : pointe de la pièce, soleil de chaque fenêtre à son maximum (calcul d\'origine, choix du split). ' +
       'Clim corrigée : soleil de la pièce heure par heure, au maximum de la journée — plus bas pour une pièce vitrée sur plusieurs orientations, identique pour une seule orientation. ' +
@@ -1510,7 +1521,8 @@
         }).join('') + '</tbody></table>'
       : '';
     return '<div class="kpis">' +
-      '<div class="kpi heat"><span>Chauffage</span><strong>' + kW(res.chauffage) + '</strong><small>' + (surface > 0 ? nf(res.chauffage / surface) + ' W/m²' : '') + '</small></div>' +
+      '<div class="kpi heat"><span>Chauffage' + (res.ballon ? ' + ballon' : '') + '</span><strong>' + kW(res.chauffagePac) + '</strong><small>' +
+        (res.ballon ? 'dont ballon ' + kW(res.ballon.total) : surface > 0 ? nf(res.chauffage / surface) + ' W/m²' : '') + '</small></div>' +
       '<div class="kpi cool"><span>Climatisation</span><strong>' + kW(res.climatisation) + '</strong><small>pic ' + esc(res.climCreneau) + (surface > 0 ? ' · ' + nf(res.climatisation / surface) + ' W/m²' : '') + '</small></div>' +
       '</div>' +
       '<div class="reco"><span>Paliers PAC / groupe extérieur</span><strong>' + F.textePalierPac(res.palierChauffage) + ' · ' + F.textePalierPac(res.palierClimatisation) + '</strong>' +
@@ -1674,12 +1686,18 @@
       : '<p class="muted">Renseigner le nombre de personnes et le RFR.</p>');
 
     setHTML('totals-figures',
-      '<div class="tot heat"><span>Chauffage</span><small>' + palierBarre(res.palierChauffage) + '</small><strong>' + kW(res.chauffage) + '</strong></div>' +
+      '<div class="tot heat"' + (res.ballon ? ' title="Pièces ' + kW(res.chauffage) + ' + réchauffage du ballon ' + kW(res.ballon.total) + '"' : '') + '><span>Chauffage' + (res.ballon ? ' + ballon' : '') +
+        '</span><small>' + palierBarre(res.palierChauffage) + '</small><strong>' + kW(res.chauffagePac) + '</strong></div>' +
       '<div class="tot cool" title="Besoin simultané de la maison ; somme des pièces : ' + kW(res.climSommePieces) + '">' +
       '<span>Clim · pic ' + F.esc(res.climCreneau || '') + '</span><small>' + palierBarre(res.palierClimatisation) + '</small><strong>' + kW(res.climatisation) + '</strong></div>');
 
     setHTML('sub-client', esc(F.nomClient(state.client)));
     setHTML('sub-climat', esc(libelleClimat()));
+    var bal = res.ballon;
+    setHTML('ballon-aide', state.installation.rechauffageBallon !== 'oui' ? 'Option : puissance pour remonter le ballon en température, ajoutée au besoin de chauffage de la PAC.'
+      : !bal ? 'Saisir le volume du ballon.'
+      : 'Réchauffage ' + W(bal.rechauffage) + ' (1,163 Wh/L.K × ' + nf(bal.volume) + ' L × ' + nf(bal.ecart, 1) + ' K / ' + nf(bal.duree, 2) + ' h) + pertes ' + W(bal.pertes) +
+        ' (classe C, eau à ' + bal.depart + ' °C) = ' + W(bal.total) + ', ajoutés au besoin de la PAC.');
     var tb = C.temperatureBase(state.climat);
     setHTML('t-base-aide', tb
       ? 'Température de base NF EN 12831 (annexe NF P52-612) : ' + tb.t + ' °C' + (tb.horsTable ? ' – altitude hors tableau pour ce département, à vérifier' : '') +
@@ -1965,7 +1983,7 @@
           '<button type="button" class="chantier-load" data-load="' + esc(c.id) + '">' +
           '<strong>' + esc(F.nomClient(cl) || 'Sans nom') + '</strong>' +
           '<span class="muted small">' + esc(dateFr(cl.date)) + (F.adresseClient(cl) ? ' · ' + esc(F.adresseClient(cl)) : '') + (cl.interfast ? ' · Interfast ✓' : '') + '</span>' +
-          '<span class="small">' + esc(F.libelle(D.SYSTEMES, res.systeme)) + ' · ' + kW(res.chauffage) + ' chauffage · ' + kW(res.climatisation) + ' clim' +
+          '<span class="small">' + esc(F.libelle(D.SYSTEMES, res.systeme)) + ' · ' + kW(res.chauffagePac) + ' chauffage · ' + kW(res.climatisation) + ' clim' +
           (es.configure && c.envoye !== true ? ' <em class="a-envoyer">à envoyer</em>' : '') + '</span>' +
           '</button>' +
           '<button type="button" class="btn ghost icon-btn" data-dupliquer="' + esc(c.id) + '" aria-label="Dupliquer ce chantier" title="Dupliquer">' +

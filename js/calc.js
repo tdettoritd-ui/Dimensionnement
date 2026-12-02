@@ -1025,6 +1025,24 @@
     return chantier && chantier.systeme === 'air_air' ? 'air_air' : 'air_eau';
   }
 
+  // Réchauffage du ballon tampon / de découplage (option, air/eau) : remonter le volume d'eau de
+  // « écart » kelvins en « durée » heures (1,163 Wh/L.K), plus ses pertes statiques (classe C ErP,
+  // ramenées à l'écart entre l'eau de départ et une ambiance à 20 °C). null si l'option est inactive.
+  function besoinBallon(chantier) {
+    var ins = chantier.installation || {};
+    if (systemeChantier(chantier) === 'air_air' || ins.ballonTampon !== 'oui' || ins.rechauffageBallon !== 'oui') return null;
+    var volume = Math.max(num(ins.volumeTampon), 0);
+    if (!(volume > 0)) return null;
+    var B = D.BALLON;
+    var ecart = estVide(ins.ballonEcart) ? B.ecart : Math.max(num(ins.ballonEcart), 0);
+    var duree = estVide(ins.ballonDuree) || !(num(ins.ballonDuree) > 0) ? B.duree : num(ins.ballonDuree);
+    var regime = D.find(D.REGIMES_EAU, ins.regimeEau);
+    var depart = regime ? regime.depart : 55;
+    var rechauffage = B.cp * volume * ecart / duree;
+    var pertes = (16.66 + 8.33 * Math.pow(volume, 0.4)) * Math.max(depart - B.ambiance, 0) / B.ecartErp;
+    return { volume: volume, ecart: ecart, duree: duree, depart: depart, rechauffage: rechauffage, pertes: pertes, total: rechauffage + pertes };
+  }
+
   // Zones de chauffage (air/eau) : au moins une, en radiateurs par défaut.
   function zonesChantier(chantier) {
     var z = chantier.installation && Array.isArray(chantier.installation.zones) ? chantier.installation.zones : [];
@@ -1129,6 +1147,7 @@
       volume += r.volume;
     });
     var bilan = bilanClim(pieces, foyer.n, chantier.climat || {}, global);
+    var ballon = besoinBallon(chantier);
     // Plusieurs unités extérieures : chaque pièce est raccordée à l'une d'elles (la première par défaut).
     var unites = global ? [] : unitesChantier(chantier).map(function (u, k, liste) {
       var indices = [];
@@ -1174,7 +1193,10 @@
           surface: indices.reduce(function (t, i) { return t + pieces[i].surface; }, 0) };
       }),
       foyer: foyer,
-      palierChauffage: palier(chauffage / 1000, D.PALIERS_PAC),
+      // Option : réchauffage du ballon de découplage, ajouté au besoin de la PAC (pas aux pièces).
+      ballon: ballon,
+      chauffagePac: chauffage + (ballon ? ballon.total : 0),
+      palierChauffage: palier((chauffage + (ballon ? ballon.total : 0)) / 1000, D.PALIERS_PAC),
       palierClimatisation: palier(bilan.climatisation / 1000, D.PALIERS_PAC),
       anah: categorieAnah(chantier.prime)
     };
@@ -1254,6 +1276,7 @@
     calculPiece: calculPiece,
     calculChantier: calculChantier,
     uniteDePiece: uniteDePiece,
+    besoinBallon: besoinBallon,
     zoneDePiece: zoneDePiece,
     systemeChantier: systemeChantier,
     seuilsAnah: seuilsAnah,

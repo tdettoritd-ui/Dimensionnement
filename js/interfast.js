@@ -102,7 +102,7 @@
     var res = C.calculChantier(state);
     return ['Relevé dimensionnement' + (state.client.date ? ' du ' + F.dateFr(state.client.date) : ''),
       F.libelle(D.SYSTEMES, res.systeme),
-      'chauffage ' + F.kW(res.chauffage) + ', clim ' + F.kW(res.climatisation)].join(' – ');
+      'chauffage ' + F.kW(res.chauffagePac) + ', clim ' + F.kW(res.climatisation)].join(' – ');
   }
 
   function champ(id, label, valeur, o) {

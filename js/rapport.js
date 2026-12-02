@@ -203,7 +203,8 @@
 
     /* --- Synthèse --- */
     var cartes = [
-      { titre: 'Besoin de chauffage', valeur: F.kW(res.chauffage), detail: 'Palier PAC : ' + F.textePalierPac(res.palierChauffage), rgb: CHAUD },
+      { titre: res.ballon ? 'Chauffage (pièces + ballon)' : 'Besoin de chauffage', valeur: F.kW(res.chauffagePac),
+        detail: 'Palier PAC : ' + F.textePalierPac(res.palierChauffage) + (res.ballon ? ' · dont ballon ' + F.kW(res.ballon.total) : ''), rgb: CHAUD },
       { titre: 'Coefficient G estimé', valeur: F.nf(res.coefficientG, 2) + ' W/m³.K',
         detail: 'GV ' + F.nf(res.deperditionsTotales) + ' W/K · ' + F.nf(res.volume) + ' m³', rgb: BLEU },
       { titre: 'Besoin de climatisation', valeur: F.kW(res.climatisation),
@@ -257,7 +258,8 @@
           ['Sortie d\'eau PAC', ins.regimeEau ? F.libelle(D.REGIMES_EAU, ins.regimeEau) : ''],
           ['Émetteurs', texteEmetteurs],
           ['ECS', F.texteEcs(ins)],
-          ['Ballon tampon', F.texteOuiNon(ins.ballonTampon) + (ins.ballonTampon === 'oui' && ins.volumeTampon ? ' – ' + ins.volumeTampon + ' L' : '')],
+          ['Ballon tampon', F.texteOuiNon(ins.ballonTampon) + (ins.ballonTampon === 'oui' && ins.volumeTampon ? ' – ' + ins.volumeTampon + ' L' : '') +
+          (res.ballon ? ' – réchauffage ' + F.kW(res.ballon.total) + ' (' + F.nf(res.ballon.ecart, 1) + ' K en ' + F.nf(res.ballon.duree, 2) + ' h, pertes comprises)' : '')],
           ['Électricité', ins.electrique === 'mono' ? 'Monophasé' : ins.electrique === 'tri' ? 'Triphasé' : ''],
           ['Régulation connectée', F.texteOuiNon(ins.regulation)]
         ].filter(function (l) { return !(airAir && /^(Ballon tampon|ECS|Sortie d|Émetteurs)/.test(l[0])) && !(l[0] === 'Émetteurs' && !l[1]); })]
@@ -289,7 +291,8 @@
       ]],
       ['Installation', [
         ['Type d\'installation', F.libelle(D.SYSTEMES, res.systeme)],
-        ['Ballon tampon', F.texteOuiNon(ins.ballonTampon) + (ins.ballonTampon === 'oui' && ins.volumeTampon ? ' – ' + ins.volumeTampon + ' L' : '')],
+        ['Ballon tampon', F.texteOuiNon(ins.ballonTampon) + (ins.ballonTampon === 'oui' && ins.volumeTampon ? ' – ' + ins.volumeTampon + ' L' : '') +
+          (res.ballon ? ' – réchauffage ' + F.kW(res.ballon.total) + ' (' + F.nf(res.ballon.ecart, 1) + ' K en ' + F.nf(res.ballon.duree, 2) + ' h, pertes comprises)' : '')],
         ['ECS', F.texteEcs(ins)],
         ['Électricité', ins.electrique === 'mono' ? 'Monophasé' : ins.electrique === 'tri' ? 'Triphasé' : ''],
         ['Régulation connectée', F.texteOuiNon(ins.regulation)],
@@ -356,7 +359,10 @@
       foot: [
         [t('Total (somme)'), t(F.nf(surfaceTotale, 1) + ' m²'), t(F.kW(res.chauffage)), t(F.kW(res.climSommePieces)), '', '', ''].slice(0, colonnes),
         [t(res.unites.length ? 'Climatisation simultanée (maison entière)' : 'Climatisation simultanée (groupe extérieur)'), '', '', t(F.kW(res.climatisation) + ' *'), '', '', ''].slice(0, colonnes)
-      ],
+      ].concat(res.ballon ? [
+        [t('Réchauffage du ballon de découplage'), t(F.nf(res.ballon.volume) + ' L'), t(F.kW(res.ballon.total)), '', '', '', ''].slice(0, colonnes),
+        [t('Besoin de chauffage de la PAC'), '', t(F.kW(res.chauffagePac)), '', '', '', ''].slice(0, colonnes)
+      ] : []),
       styles: { font: 'helvetica', fontSize: 8.5, textColor: TEXTE, lineColor: FILET, lineWidth: 0.2, cellPadding: 1.5 },
       headStyles: { fillColor: BLEU, textColor: 255, fontStyle: 'bold' },
       footStyles: { fillColor: [238, 243, 247], textColor: TEXTE, fontStyle: 'bold' },
