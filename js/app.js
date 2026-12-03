@@ -486,11 +486,7 @@
       bascule('Ballon tampon', 'installation.ballonTampon') +
       (i.ballonTampon === 'oui' ? champ('Volume du ballon tampon', 'installation.volumeTampon', { kind: 'num', unite: 'L' }) : '<div class="spacer"></div>') +
       (i.ballonTampon === 'oui'
-        ? bascule('Ajouter le réchauffage du ballon (découplage) au besoin de la PAC', 'installation.rechauffageBallon', OUI_NON, { cls: 'span-2' }) +
-          (i.rechauffageBallon === 'oui'
-            ? champ('Écart à rattraper', 'installation.ballonEcart', { kind: 'num', unite: 'K', placeholder: 'auto : ' + D.BALLON.ecart }) +
-              champ('Durée de réchauffage', 'installation.ballonDuree', { kind: 'num', unite: 'h', placeholder: 'auto : ' + D.BALLON.duree })
-            : '') +
+        ? bascule('Ajouter le maintien en température du ballon (découplage) au besoin de la PAC', 'installation.rechauffageBallon', OUI_NON, { cls: 'span-2' }) +
           '<p class="hint span-2" id="ballon-aide"></p>'
         : '') +
       bascule('ECS produite par la PAC ?', 'installation.ecsPac') +
@@ -1022,7 +1018,7 @@
       '</tr></thead><tbody>' + (lignes || '<tr><td colspan="' + colonnes + '">Aucune pièce.</td></tr>') + '</tbody>' +
       '<tfoot><tr><th scope="row">Total</th><td>' + nf(surface, 1) + ' m²</td><td class="c-heat">' + kW(res.chauffage) + '</td><td class="c-cool">' + kW(res.climSommePieces) + '</td><td class="c-cool">' + kW(somme(res.pieces, function (r) { return r.climatisationHoraire; })) + '</td><td colspan="' + (colonnes - 5) + '"></td></tr>' +
       '<tr><th scope="row">Clim simultanée</th><td></td><td></td><td class="c-cool">' + kW(res.climatisation) + '</td><td colspan="' + (colonnes - 4) + '"></td></tr>' +
-      (res.ballon ? '<tr><th scope="row">Réchauffage ballon</th><td>' + nf(res.ballon.volume) + ' L</td><td class="c-heat">' + kW(res.ballon.total) + '</td><td colspan="' + (colonnes - 3) + '"></td></tr>' +
+      (res.ballon ? '<tr><th scope="row">Maintien ballon</th><td>' + nf(res.ballon.volume) + ' L</td><td class="c-heat">' + kW(res.ballon.total) + '</td><td colspan="' + (colonnes - 3) + '"></td></tr>' +
         '<tr><th scope="row">Chauffage PAC</th><td></td><td class="c-heat">' + kW(res.chauffagePac) + '</td><td colspan="' + (colonnes - 3) + '"></td></tr>' : '') +
       '</tfoot>' +
       '</table></div>' +
@@ -1726,10 +1722,10 @@
     setHTML('sub-client', esc(F.nomClient(state.client)));
     setHTML('sub-climat', esc(libelleClimat()));
     var bal = res.ballon;
-    setHTML('ballon-aide', state.installation.rechauffageBallon !== 'oui' ? 'Option : puissance pour remonter le ballon en température, ajoutée au besoin de chauffage de la PAC.'
+    setHTML('ballon-aide', state.installation.rechauffageBallon !== 'oui' ? 'Option : puissance pour maintenir le ballon en température (compensation de ses pertes), ajoutée au besoin de chauffage de la PAC.'
       : !bal ? 'Saisir le volume du ballon.'
-      : 'Réchauffage ' + W(bal.rechauffage) + ' (1,163 Wh/L.K × ' + nf(bal.volume) + ' L × ' + nf(bal.ecart, 1) + ' K / ' + nf(bal.duree, 2) + ' h) + pertes ' + W(bal.pertes) +
-        ' (classe C, eau à ' + bal.depart + ' °C) = ' + W(bal.total) + ', ajoutés au besoin de la PAC.');
+      : 'Maintien en température : pertes du ballon de ' + nf(bal.volume) + ' L (classe C, eau à ' + bal.depart + ' °C, local à 20 °C) = ' +
+        W(bal.total) + ', ajoutés au besoin de la PAC (pas de réchauffage complet).');
     var tb = C.temperatureBase(state.climat);
     setHTML('t-base-aide', tb
       ? 'Température de base NF EN 12831 (annexe NF P52-612) : ' + tb.t + ' °C' + (tb.horsTable ? ' – altitude hors tableau pour ce département, à vérifier' : '') +

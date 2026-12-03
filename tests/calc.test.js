@@ -930,22 +930,21 @@ test('climatisation par pièce : pointe solaire horaire (orientations multiples 
   proche(r.clim.solairesHoraire, attendu);
 });
 
-test('ballon de découplage : réchauffage ajouté au besoin de la PAC (option)', () => {
+test('ballon de découplage : maintien en température ajouté au besoin de la PAC (option)', () => {
   const p = { longueur: '5', largeur: '4', hauteur: '2,5', lineaire: '9', sousToiture: 'non', vitrages: [], debit: '20' };
   const ins = (o) => ({ regimeEau: '55/45', ballonTampon: 'oui', volumeTampon: '100', ...o });
   const sans = C.calculChantier({ climat, prime: {}, installation: ins({}), pieces: [p] });
   assert.equal(sans.ballon, null);
   proche(sans.chauffagePac, sans.chauffage);
-  // 100 L, 10 K en 1 h (défauts) : 1 163 W ; pertes classe C (16,66 + 8,33 × 100^0,4) × (55 − 20) / 45.
+  // Maintien seul : pertes classe C (16,66 + 8,33 × 100^0,4) × (55 − 20) / 45, pas de réchauffage du volume.
   const r = C.calculChantier({ climat, prime: {}, installation: ins({ rechauffageBallon: 'oui' }), pieces: [p] });
-  proche(r.ballon.rechauffage, 1163);
   proche(r.ballon.pertes, (16.66 + 8.33 * Math.pow(100, 0.4)) * 35 / 45);
+  proche(r.ballon.total, r.ballon.pertes);
   proche(r.chauffagePac, r.chauffage + r.ballon.total);
   proche(r.chauffage, sans.chauffage); // les pièces ne changent pas
   assert.equal(r.palierChauffage.valeur, D.PALIERS_PAC.find(v => v >= r.chauffagePac / 1000));
-  // Écart et durée saisis ; sortie d'eau plus basse : moins de pertes.
-  const s = C.calculChantier({ climat, prime: {}, installation: ins({ rechauffageBallon: 'oui', ballonEcart: '5', ballonDuree: '0,5', regimeEau: '35/30' }), pieces: [p] });
-  proche(s.ballon.rechauffage, 1.163 * 100 * 5 / 0.5);
+  // Sortie d'eau plus basse : moins de pertes.
+  const s = C.calculChantier({ climat, prime: {}, installation: ins({ rechauffageBallon: 'oui', regimeEau: '35/30' }), pieces: [p] });
   assert.ok(s.ballon.pertes < r.ballon.pertes);
   // Sans ballon, sans volume ou en air/air : pas de besoin ajouté.
   assert.equal(C.besoinBallon({ installation: ins({ rechauffageBallon: 'oui', ballonTampon: 'non' }) }), null);

@@ -376,7 +376,7 @@
   var PLANCHER_CHAUFFANT = { limite: 100, limiteHumide: 150 }; // W/m²
   // Ballon tampon / de découplage : réchauffage (Wh par litre et par kelvin), valeurs par défaut,
   // et pertes statiques maximales de la classe C ErP (règlement UE 812/2013) : S = 16,66 + 8,33 × V^0,4 W à 45 K.
-  var BALLON = { cp: 1.163, ecart: 10, duree: 1, ambiance: 20, ecartErp: 45 };
+  var BALLON = { ambiance: 20, ecartErp: 45 };
   var SURFACE_PORTE = 2; // m² : porte d'entrée courante 0,90 × 2,15 m
 
   // Rayonnement solaire de pointe d'été (W/m² de baie, à multiplier par g = Sw), baies sans protection.
