@@ -61,6 +61,7 @@
       tConfortHiver: '20',
       surpuissance: '10',
       majorationClim: '',
+      coefClimRapide: '',
       murType: 'parpaing',
       epaisseurMur: '',
       revetementMur: 'aucun',
@@ -418,6 +419,8 @@
       champ('Majoration clim', 'climat.majorationClim', { kind: 'num', unite: '%', cls: 'span-2', placeholder: 'auto : 0',
         aide: 'Ajoutée à la puissance frigorifique (pièces et total). 0 % par défaut : le calcul est déjà une pointe par ciel clair, sans protection solaire. ' +
           '+10 % : construction légère très vitrée à l\'Ouest, véranda. Pour les canicules, relever plutôt la T° de base été.' }) +
+      champ('Coefficient méthode rapide (clim)', 'climat.coefClimRapide', { kind: 'num', unite: 'W/m³', cls: 'span-2', placeholder: 'auto',
+        aide: 'Pour comparaison seulement, au récapitulatif : volume × coefficient. Auto d\'après le G : 30 (bien isolé, G ≤ 0,6), 35 (G ≤ 1), 40 (G ≤ 1,4), 45 W/m³ au-delà.' }) +
       '</div>' +
       '<h3 class="sub-title">Murs</h3><div class="grid">' +
       liste('Type de paroi', 'climat.murType', table2options(D.MURS), { cls: 'span-2' }) +
@@ -594,6 +597,10 @@
         : liste(baie === 'toit' ? 'Pan de toit' : 'Orientation', base + '.orientation', orientations) +
           champ('Surface d\'une baie', base + '.surface', { kind: 'num', unite: 'm²' }) +
           champNombre(base, v) +
+          (baie === 'fenetre'
+            ? bascule('Débord de toit / terrasse couverte', base + '.debord', OUI_NON, { cls: 'span-2' }) +
+              (v.debord === 'oui' ? '<p class="hint span-2">Pas de soleil direct sur cette fenêtre l\'été : seul le rayonnement diffus est compté (comme au Nord).</p>' : '')
+            : '') +
           choixFenetre(base)) +
       '</div>' + texteUw(v) + '</div>';
   }
@@ -954,6 +961,17 @@
       '</tbody></table></div>';
   }
 
+  // Méthode rapide de climatisation (volume × W/m³), en regard du bilan détaillé.
+  function ligneClimRapide(res) {
+    var r = res.climRapide;
+    if (!r || !(r.puissance > 0)) return '';
+    var rapport = res.climatisation > 0 ? r.puissance / res.climatisation : 0;
+    return '<tr><th>Clim méthode rapide <span class="muted">(comparaison)</span></th><td>' + kW(r.puissance) +
+      ' <span class="muted">(' + nf(r.coef) + ' W/m³ × ' + nf(r.volume) + ' m³' + (r.auto ? ', ' + esc(r.classe.label) : '') +
+      (r.wm2 > 0 ? ' · ' + nf(r.wm2) + ' W/m²' : '') + ' · palier ' + esc(F.textePalierPac(r.palier)) +
+      (rapport > 0 ? ' · ' + nf(rapport, 1) + ' × le bilan détaillé' : '') + ')</span></td></tr>';
+  }
+
   function renderRecap() {
     var res = C.calculChantier(state);
     var global = res.mode === 'global';
@@ -1005,6 +1023,7 @@
       '<table class="mini recap-infos"><tbody>' +
       '<tr><th>Surface / volume chauffés</th><td>' + nf(surface, 1) + ' m² · ' + nf(res.volume) + ' m³</td></tr>' +
       '<tr><th>Coefficient G</th><td>' + nf(res.coefficientG, 2) + ' W/m³.K</td></tr>' +
+      ligneClimRapide(res) +
       (radiateurs ? '<tr><th>Sortie d\'eau PAC</th><td>' + esc(F.libelle(D.REGIMES_EAU, state.installation.regimeEau)) + '</td></tr>' : '') +
       '<tr><th>Catégorie Anah</th><td>' + (anah ? badgeAnah(anah) : '—') + '</td></tr>' +
       '</tbody></table>' +
@@ -1569,6 +1588,7 @@
       '<tr><th>Renouvellement d\'air</th><td>' + nf(d('air'), 1) + '</td></tr>' +
       '<tr class="total"><th>Déperditions GV</th><td>' + nf(G, 1) + ' W/K</td></tr>' +
       '<tr class="total"><th>Coefficient G (GV / volume)</th><td>' + nf(res.coefficientG, 2) + ' W/m³.K</td></tr>' +
+      ligneClimRapide(res) +
       '<tr><th>Puissance de base (G × V × ΔT)</th><td>' + W(somme(P, function (r) { return r.chauffageBase; })) + '</td></tr>' +
       '<tr><th>Surpuissance de relance</th><td>+ ' + nf(P.length ? P[0].surpuissance : 0) + ' % = ' + W(res.chauffage) + '</td></tr>' +
       '<tr class="sep"><th colspan="2">Apports été, pointe des niveaux (W)</th></tr>' +

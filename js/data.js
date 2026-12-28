@@ -377,6 +377,14 @@
   // Ballon tampon / de découplage : réchauffage (Wh par litre et par kelvin), valeurs par défaut,
   // et pertes statiques maximales de la classe C ErP (règlement UE 812/2013) : S = 16,66 + 8,33 × V^0,4 W à 45 K.
   var BALLON = { ambiance: 20, ecartErp: 45 };
+  // Méthode rapide de climatisation (comparaison seulement) : puissance = volume × coefficient (W/m³),
+  // coefficient selon l'isolation, déduite du coefficient G du chantier (W/m³.K).
+  var CLIM_RAPIDE = [
+    { gMax: 0.6, coef: 30, label: 'bien isolé' },
+    { gMax: 1.0, coef: 35, label: 'isolation moyenne' },
+    { gMax: 1.4, coef: 40, label: 'peu isolé' },
+    { gMax: Infinity, coef: 45, label: 'non isolé' }
+  ];
   var SURFACE_PORTE = 2; // m² : porte d'entrée courante 0,90 × 2,15 m
 
   // Rayonnement solaire de pointe d'été (W/m² de baie, à multiplier par g = Sw), baies sans protection.
@@ -691,6 +699,7 @@
     MENUISERIES: MENUISERIES,
     PORTES: PORTES,
     BALLON: BALLON,
+    CLIM_RAPIDE: CLIM_RAPIDE,
     EMETTEURS: EMETTEURS,
     PLANCHER_CHAUFFANT: PLANCHER_CHAUFFANT,
     SURFACE_PORTE: SURFACE_PORTE,

@@ -970,3 +970,30 @@ test('fenêtres identiques : nombre sur une seule ligne de baie', () => {
   assert.equal(C.nombreBaies({ nombre: '2' }), 2);
   proche(C.surfaceBaies({ surface: '2', nombre: '2' }), 4);
 });
+
+test('fenêtre sous débord de toit / terrasse couverte : soleil diffus seulement', () => {
+  const V = (o) => ({ orientation: 'O', baie: 'fenetre', surface: '2', ...o });
+  const P = (vitrages) => ({ longueur: '5', largeur: '4', hauteur: '2,5', lineaire: '9', sousToiture: 'non', debit: '20', vitrages });
+  const soleil = C.calculPiece(P([V({})]), climat);
+  const abri = C.calculPiece(P([V({ debord: 'oui' })]), climat);
+  const nord = C.calculPiece(P([V({ orientation: 'N' })]), climat);
+  assert.ok(abri.clim.apports.solaires < soleil.clim.apports.solaires / 3);
+  proche(abri.clim.apports.solaires, nord.clim.apports.solaires);
+  proche(abri.chauffage, soleil.chauffage); // l'hiver ne change pas
+  // Sans effet sur une fenêtre de toit ou une porte.
+  assert.equal(C.baieOmbragee({ baie: 'toit', debord: 'oui' }), false);
+  assert.equal(C.baieOmbragee({ baie: 'porte', debord: 'oui' }), false);
+});
+
+test('climatisation : méthode rapide volume × W/m³ pour comparaison', () => {
+  const r = C.climRapide({}, 347, 0.97, 138.8);
+  assert.equal(r.coef, 35);
+  proche(r.puissance, 347 * 35);
+  assert.equal(C.climRapide({}, 100, 0.5, 40).coef, 30);
+  assert.equal(C.climRapide({}, 100, 2, 40).coef, 45);
+  const m = C.climRapide({ coefClimRapide: '42' }, 100, 0.5, 40);
+  assert.equal(m.coef, 42); assert.equal(m.auto, false);
+  const p = { longueur: '5', largeur: '4', hauteur: '2,5', lineaire: '9', sousToiture: 'non', vitrages: [], debit: '20' };
+  const ch = C.calculChantier({ climat, prime: {}, installation: {}, pieces: [p] });
+  proche(ch.climRapide.puissance, ch.volume * ch.climRapide.coef);
+});

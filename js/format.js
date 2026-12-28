@@ -104,7 +104,8 @@
       var baie = C.typeBaie(v);
       var ou = baie === 'porte' ? 'Porte d\'entrée' : baie === 'toit' && !(D.find(D.ORIENTATIONS, v.orientation) || {}).toit ? 'Fenêtre de toit' : libelleOrientation(v.orientation);
       var n = C.nombreBaies(v);
-      return (n > 1 ? n + ' × ' : '') + ou + ' · ' + (v.surface || '0') + ' m²' + (n > 1 ? ' chacune (' + nf(C.surfaceBaies(v), 2) + ' m²)' : '') + ' · ' + texteFenetre(v, climat);
+      return (n > 1 ? n + ' × ' : '') + ou + ' · ' + (v.surface || '0') + ' m²' + (n > 1 ? ' chacune (' + nf(C.surfaceBaies(v), 2) + ' m²)' : '') + ' · ' + texteFenetre(v, climat) +
+        (C.baieOmbragee(v) ? ' · sous débord / terrasse couverte' : '');
     });
   }
 

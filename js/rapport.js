@@ -271,6 +271,9 @@
         ['Confort hiver / été', k.tConfortHiver + ' °C / ' + k.tConfortEte + ' °C'],
         ['Surpuissance de relance', (C.estVide(k.surpuissance) ? '0' : k.surpuissance) + ' %'],
         ['Majoration clim', (C.estVide(k.majorationClim) ? '0' : k.majorationClim) + ' %'],
+        ['Clim méthode rapide (comparaison)', res.climRapide && res.climRapide.puissance > 0
+          ? F.kW(res.climRapide.puissance) + ' (' + F.nf(res.climRapide.coef) + ' W/m³ × ' + F.nf(res.climRapide.volume) + ' m³' +
+            (res.climRapide.auto ? ', ' + res.climRapide.classe.label : '') + ') – bilan détaillé : ' + F.kW(res.climatisation) : ''],
         ['Murs', F.libelle(D.MURS, k.murType) + (C.epaisseurMur(k) !== null ? ' ' + F.nf(C.epaisseurMur(k), 1) + ' cm' : '') +
           (k.revetementMur && k.revetementMur !== 'aucun' ? ', ' + F.texteRevetement(k) : '') +
           ' + ' + F.isolantTexte(k.isolantMur) + ' (U ' + F.nf(u.mur, 2) + ')' +

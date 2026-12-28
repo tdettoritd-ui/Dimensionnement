@@ -354,6 +354,12 @@
     return vitrage.orientation;
   }
 
+  // Fenêtre protégée du soleil direct par un débord de toit ou une terrasse couverte : elle ne reçoit
+  // que le rayonnement diffus, compté comme une baie au Nord (pratique Manual J / ASHRAE pour le vitrage ombragé).
+  function baieOmbragee(vitrage) {
+    return typeBaie(vitrage) === 'fenetre' && vitrage.debord === 'oui';
+  }
+
   function fenetreDeToit(vitrage) {
     return typeBaie(vitrage) === 'toit';
   }
@@ -786,7 +792,7 @@
       if (!(s > 0)) return;
       var f = fenetre(v, climat);
       var verticale = !fenetreDeToit(v);
-      var or = orientationBaie(v);
+      var or = baieOmbragee(v) ? 'N' : orientationBaie(v);
       var facteur = legere && verticale ? K.solaireLeger : 1;
       solaires += s * f.g * rayonnementPiece(or) * facteur;
       var profil = rayonnementCreneaux(or);
@@ -1052,6 +1058,19 @@
     return { volume: volume, depart: depart, pertes: pertes, total: pertes };
   }
 
+  // Méthode rapide de climatisation, pour comparaison avec le bilan détaillé : volume × coefficient
+  // (W/m³), coefficient choisi d'après G (ou saisi dans « Coefficient méthode rapide »).
+  function climRapide(climat, volume, coefficientG, surface) {
+    var classe = D.CLIM_RAPIDE.filter(function (c) { return coefficientG <= c.gMax; })[0] || D.CLIM_RAPIDE[D.CLIM_RAPIDE.length - 1];
+    var auto = estVide(climat.coefClimRapide) || !(num(climat.coefClimRapide) > 0);
+    var coef = auto ? classe.coef : num(climat.coefClimRapide);
+    var puissance = Math.max(volume, 0) * coef;
+    return {
+      coef: coef, auto: auto, classe: classe, volume: volume, puissance: puissance,
+      wm2: surface > 0 ? puissance / surface : 0, palier: palier(puissance / 1000, D.PALIERS_PAC)
+    };
+  }
+
   // Zones de chauffage (air/eau) : au moins une, en radiateurs par défaut.
   function zonesChantier(chantier) {
     var z = chantier.installation && Array.isArray(chantier.installation.zones) ? chantier.installation.zones : [];
@@ -1189,6 +1208,9 @@
       climCreneau: bilan.creneau,
       climParCreneau: bilan.parCreneau,
       climMajoration: majorationClim(chantier.climat || {}),
+      // Méthode rapide (volume × W/m³), affichée pour comparaison seulement.
+      climRapide: climRapide(chantier.climat || {}, volume, volume > 0 ? deperditionsTotales / volume : 0,
+        pieces.reduce(function (t, r) { return t + r.surface; }, 0)),
       // Somme des puissances des pièces (unités intérieures) : non simultanée, indicative.
       climSommePieces: bilan.sommePieces,
       // Unités extérieures (au moins deux déclarées) : bilan de chacune ; vide sinon.
@@ -1288,6 +1310,8 @@
     calculChantier: calculChantier,
     uniteDePiece: uniteDePiece,
     besoinBallon: besoinBallon,
+    baieOmbragee: baieOmbragee,
+    climRapide: climRapide,
     zoneDePiece: zoneDePiece,
     systemeChantier: systemeChantier,
     seuilsAnah: seuilsAnah,
